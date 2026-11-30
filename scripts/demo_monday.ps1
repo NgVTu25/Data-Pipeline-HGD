@@ -68,9 +68,19 @@ try {
     # Buoc 4: Cho CDC vao Mirror & chay Near Real-time C360
     Write-Banner "BUOC 4: Cho $CdcWaitSeconds giay cho CDC dong bo sang Mirror & chay Near Real-time C360"
     Start-Sleep -Seconds $CdcWaitSeconds
-    & $PythonExe -m airflow.dags.dag_hgd_c360_pipeline
-    if ($LASTEXITCODE -ne 0) {
-        throw "dag_hgd_c360_pipeline that bai voi ma loi $LASTEXITCODE"
+    $airflowRunning = docker ps --filter "name=^hgd-airflow$" --filter "status=running" --format "{{.Names}}"
+    if ($airflowRunning) {
+        Write-Host "Chay DAG qua Airflow trong Docker (hgd-airflow)..." -ForegroundColor Green
+        docker exec hgd-airflow airflow dags test c360_near_realtime_sync
+        if ($LASTEXITCODE -ne 0) {
+            throw "airflow dags test (Docker) that bai voi ma loi $LASTEXITCODE"
+        }
+    } else {
+        Write-Warning "Container hgd-airflow chua chay, fallback chay bang Python local."
+        & $PythonExe -m airflow.dags.dag_hgd_c360_pipeline
+        if ($LASTEXITCODE -ne 0) {
+            throw "dag_hgd_c360_pipeline that bai voi ma loi $LASTEXITCODE"
+        }
     }
     Pause-Step
 

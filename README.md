@@ -86,3 +86,12 @@ BHXH-HS/
    ```powershell
    uvicorn src.api.main:app --reload --port 8000
    ```
+
+5. **Chạy Airflow do Docker quản lý (thay cho chạy script `.py` trực tiếp):**
+   ```powershell
+   docker compose up -d --build
+   # Web UI: http://localhost:8080
+   docker exec hgd-airflow airflow dags trigger c360_near_realtime_sync
+   docker exec hgd-airflow airflow dags trigger c360_daily_map_and_reconcile
+   ```
+   Image Airflow được build từ `airflow/Dockerfile` (đã cài sẵn `oracledb`, `python-dotenv`, `requests`...). Chạy `python -m airflow.dags.dag_hgd_c360_pipeline` chỉ còn là phương án dự phòng.

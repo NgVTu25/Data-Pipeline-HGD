@@ -4,7 +4,11 @@ Phần 4 - Lập lịch Airflow (DAGs) điều phối toàn trình:
 2. DAG 2 (`c360_daily_map_and_reconcile`): Hàng ngày làm mới bảng Map DBHC (DELETE + INSERT atomic)
    và chạy Job Đối soát 3 tầng (Nguồn <-> Mirror <-> C360).
 
-Hỗ trợ chạy trực tiếp trên Windows/Local (khi chưa cài Apache Airflow) bằng:
+Chế độ chạy chính: Airflow được quản lý bởi Docker (service `airflow-standalone`):
+  docker compose up -d --build
+  docker exec hgd-airflow airflow dags trigger c360_near_realtime_sync
+
+Dự phòng (fallback) chạy trực tiếp bằng Python khi chưa có Docker/Airflow:
   python -m airflow.dags.dag_hgd_c360_pipeline [--loop] [--interval 10]
 """
 from __future__ import annotations
@@ -140,7 +144,7 @@ if HAS_AIRFLOW:
         start_date=datetime(2026, 1, 1),
         catchup=False,
         max_active_runs=1,
-        tags=["bhxh", "c360", "near_realtime"],
+        tags=["bhxh", "c360", "near_realtime", "docker"],
     ) as dag_near_realtime:
 
         auto_heal_connectors = PythonOperator(
@@ -163,7 +167,7 @@ if HAS_AIRFLOW:
         start_date=datetime(2026, 1, 1),
         catchup=False,
         max_active_runs=1,
-        tags=["bhxh", "c360", "reconciliation"],
+        tags=["bhxh", "c360", "reconciliation", "docker"],
     ) as dag_daily:
 
         refresh_dbhc_maps = PythonOperator(
